@@ -1,2 +1,27 @@
+[project]
+name = "route-visualiser"
+version = "0.1.0"
+description = "Paris-style traceroute that stores hops in SQLite and visualises routes as a graph"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]",   # FastAPI + uvicorn + the `fastapi` CLI (dev / deploy)
+]
+
+[project.optional-dependencies]
+probe = [
+    "scapy",               # raw-socket probing: only on machines that trace
+]
+enrich = [
+    "dnspython",           # PTR lookups + Team Cymru ASN queries (Phase 4)
+    "geoip2",              # reads GeoLite2 .mmdb files (Phase 5)
+]
+dev = [
+    "pytest",
+]
+
 [tool.fastapi]
-entrypoint = "api/api:app"
+entrypoint = "api.main:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]         # lets tests `import api`, `import graph` without installing

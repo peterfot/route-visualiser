@@ -1,0 +1,5 @@
+*.db
+CLAUDE*
+.DS_Store
+__pycache__/
+.venv/
