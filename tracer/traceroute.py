@@ -7,9 +7,9 @@ def trace(host, max_hops=30, timeout=2):
     dst = socket.gethostbyname(host)
     for ttl in range(1, max_hops + 1):
         # fixed sport/dport => constant flow hash => ECMP keeps us on one path
-        probe = IP(dst=dst, ttl=ttl) / UDP(sport=33456, dport=33434)
-        ans, _ = sr(probe, timeout=timeout)
-        if not ans:
+        probe = IP(dst=dst, ttl=ttl) / UDP(sport=33456, dport=33434) #IP packet with udp header with fixed ports
+        ans, _ = sr(probe, timeout=timeout) #ans = pair of sent_packet and reply_packet in tuple
+        if not ans: #no reply: yield a * hop
             yield {"ttl": ttl, "ip": None, "rtt": None}   # the '* * *' case
             continue
         snd, rcv = ans[0]

@@ -20,7 +20,7 @@ dev = [
 ]
 
 [tool.fastapi]
-entrypoint = "api.main:app"
+entrypoint = "api.api_main:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

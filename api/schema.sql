@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS runs ( -- Traceroute instances / runs
     target_name TEXT NOT NULL, --Name of target node
     target_ip TEXT NOT NULL, --Resolved IP address of target
     started_at TEXT NOT NULL, --Initial node run began from
-    arrived BOOLEAN, --Whether target was reached
+    arrived INTEGER DEFAULT 0, --Whether target was reached
     s_port INTEGER, --Source port
     d_port INTEGER --Destination port
 );
