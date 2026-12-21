@@ -25,3 +25,8 @@ entrypoint = "api.api_main:app"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]         # lets tests `import api`, `import graph` without installing
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
