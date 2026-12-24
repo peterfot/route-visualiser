@@ -10,6 +10,7 @@ import pytest
 pytest.importorskip("scapy")  # scapy is an optional dependency (the "probe" extra)
 
 from scapy.all import ICMP, IP, UDP
+from scapy.layers.inet import IPerror, UDPerror
 
 from tracer import traceroute
 
@@ -41,6 +42,7 @@ def network(monkeypatch):
         return [(probe, reply)], []
 
     monkeypatch.setattr(traceroute, "sr", fake_sr)
+    monkeypatch.setattr("time.sleep", lambda seconds: None)  # pauses between probes are skipped
     return net
 
 
@@ -135,3 +137,43 @@ def test_every_probe_uses_the_same_flow(network):
     flows = {(p[IP].dst, p[UDP].sport, p[UDP].dport) for p in network.sent}
 
     assert flows == {(DST, SPORT, DPORT)}
+
+
+# --- matching replies to probes ----------------------------------------------
+
+def icmp_error_for(probe, src="192.0.2.4", icmp=TIME_EXCEEDED):
+    """The ICMP error a router would send about `probe`, quoting its headers."""
+    ip, udp = probe[IP], probe[UDP]
+    return IP(bytes(
+        IP(src=src, dst=ip.src)
+        / ICMP(type=icmp[0], code=icmp[1])
+        / IPerror(src=ip.src, dst=ip.dst, id=ip.id, ttl=1, proto=17)
+        / UDPerror(sport=udp.sport, dport=udp.dport)
+    ))
+
+
+def scapy_accepts(reply, probe):
+    """The check sr() makes to decide whether `reply` answers `probe`."""
+    return reply.hashret() == probe.hashret() and bool(reply.answers(probe))
+
+
+def test_each_probe_accepts_its_own_reply(network):
+    run_trace(max_hops=30)
+
+    for probe in network.sent:
+        assert scapy_accepts(icmp_error_for(probe), probe)
+        assert scapy_accepts(icmp_error_for(probe, DST, PORT_UNREACHABLE), probe)
+
+
+def test_late_reply_is_not_matched_to_another_probe(network):
+    """A late answer to TTL 4 must not be recorded as the router at TTL 5."""
+    run_trace(max_hops=30)
+
+    mismatched = [
+        (late.ttl, waiting.ttl)
+        for late in network.sent
+        for waiting in network.sent
+        if late is not waiting and scapy_accepts(icmp_error_for(late), waiting)
+    ]
+
+    assert mismatched == []
