@@ -147,3 +147,20 @@ def test_data_survives_reconnect(tmp_path):
     assert db.get_run(conn, run_id)["arrived"] == 1
     assert len(db.get_hops(conn, run_id)) == 1
     conn.close()
+
+
+def test_get_all_hops_is_in_path_order_with_each_runs_target(conn):
+    first = db.insert_run(conn, "a.com", "1.1.1.1", 33456, 33434)
+    second = db.insert_run(conn, "b.com", "2.2.2.2", 33456, 33434)
+    # Inserted out of order on purpose.
+    db.insert_hop(conn, second, 1, "192.168.0.1", 1.0)
+    db.insert_hop(conn, first, 2, None, None)
+    db.insert_hop(conn, first, 1, "192.168.0.1", 1.0)
+
+    rows = [tuple(row) for row in db.get_all_hops(conn)]
+
+    assert rows == [
+        (first, "1.1.1.1", 1, "192.168.0.1"),
+        (first, "1.1.1.1", 2, None),
+        (second, "2.2.2.2", 1, "192.168.0.1"),
+    ]

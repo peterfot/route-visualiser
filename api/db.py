@@ -52,3 +52,17 @@ def get_hops(conn, run_id):
     rows = conn.execute("SELECT * FROM hops WHERE run_id = ? ORDER BY ttl, probe", (run_id,)).fetchall()
     return rows
 
+
+def get_all_hops(conn):
+    """Every hop of every run, in path order, with the target it was heading for.
+
+    This is the input to the graph builder.
+    """
+    return conn.execute(
+        """
+        SELECT hops.run_id, runs.target_ip, hops.ttl, hops.ip
+        FROM hops
+        JOIN runs ON runs.id = hops.run_id
+        ORDER BY hops.run_id, hops.ttl, hops.probe
+        """
+    ).fetchall()
